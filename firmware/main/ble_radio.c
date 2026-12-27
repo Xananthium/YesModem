@@ -58,8 +58,9 @@ int ble_radio_start(uint32_t seconds)
 void ble_radio_pause(void)
 {
   if (!running) return;
-  (void)ble_gap_disc_cancel();
+  if (nimble_port_stop() == 0) nimble_port_deinit();
   paused_by_wifi = true;
+  running = false;
   vTaskDelay(pdMS_TO_TICKS(100));
 }
 
