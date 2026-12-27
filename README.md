@@ -1,89 +1,118 @@
+<div align="center">
+
 # YesModem
 
-**An ESP32 radio multitool. Wide open, functional, and built to transmit.**
+### A little radio with no interest in behaving.
 
-Turn an **ESP32-S3 + SX1262** board into a Flipper-like radio companion for Android and Linux: record/replay sub-GHz remotes, capture Wi-Fi handshakes, deauthenticate your own networks, scan BLE, jam carriers, and explore cellular signals with raw I/Q.
+**Capture. Replay. Jam. Deauth. Become the cell.**
 
-The NOMODEM experiments proved that the ESP32-S3's Wi-Fi modem can be driven as a software-defined radio. YesModem puts that driver and the Heltec board's sub-GHz radio behind one local web console.
+An independent ESP32 radio suite for **Android, Linux, and the browser**.<br>
+One USB cable. No account. No cloud. No permission ritual.
 
-## Start here
+</div>
 
-Hardware: **Heltec WiFi LoRa 32 V3** (ESP32-S3 + SX1262), USB cable, suitable antennas. Other ESP32-S3 boards can use the SDR; an external SX1262 adds sub-GHz.
+---
+
+## One suite. Three radio personalities.
+
+```mermaid
+flowchart LR
+    A[Android / Linux<br>YesModem local console] --> B[Multitool · ESP32-S3<br>SX1262 + Wi-Fi + BLE + raw SDR]
+    A --> C[CellSite · ESP32-S3<br>LTE identity + router takeover]
+    A --> D[CellSite · ESP32-S31<br>LTE registration + local web page]
+    C --> E[Phone / cellular router]
+    D --> E
+    E --> F[Your payload<br>10.45.0.1 / 172.16.0.1]
+```
+
+| Profile | Board | The fun part |
+|---|---|---|
+| **Multitool** | ESP32-S3 + SX1262 | Sub-GHz capture/replay, Wi-Fi handshakes, targeted deauth, BLE, raw I/Q, noise/echo jamming |
+| **CellSite-S3** | ESP32-S3 | Band-2 LTE contact, RRC/NAS, identity discovery, DNS/IP and a local HTML payload |
+| **CellSite-S31** | ESP32-S31 N16R16 | ChipCell's single-chip B41 LTE cell: lab-SIM authentication, registration, bearer and HTTP |
+
+Start with one S3 board. Add a second board for a dedicated cell while the multitool keeps working. The S31 profile adds ChipCell's newer-chip, high-throughput LTE engine.
+
+## Start transmitting
+
+Hardware: **Heltec WiFi LoRa 32 V3.2** (ESP32-S3 + SX1262), USB cable, and suitable antennas or a shielded/conducted RF setup.
 
 ```sh
-# Firmware, with ESP-IDF 6.1.x installed and export.sh sourced
+# Multitool — ESP-IDF 6.1.x
 cd firmware
 idf.py -D CONSOLE_UART=1 set-target esp32s3
 idf.py -D CONSOLE_UART=1 build flash
 
-# Local browser server, Android Linux/Termux or any Linux machine
+# Local console — Android/Termux, Linux, or macOS
 cd ../host
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e .
 yesmodem --port /dev/ttyUSB0 --http-port 8080
 ```
 
-Open **http://127.0.0.1:8080**. For another device on the local network, use `--host 0.0.0.0` and the Linux machine's address. No account, cloud relay, mobile app, or internet connection is needed. The Python host works on Linux, macOS, and Android/Termux; a Linux host can serve the page to an Android phone on the same LAN.
+Open **http://127.0.0.1:8080**. On macOS the serial device is usually `/dev/cu.usbserial-*`; on Linux `/dev/ttyUSB*` or `/dev/ttyACM*`. Connect an optional second board through the CellSite panel or `--cell-port` when launching the host.
 
-On macOS the USB-UART port is typically `/dev/cu.usbserial-*`; on Linux `/dev/ttyUSB*` or `/dev/ttyACM*`. The current Heltec console runs at **115200 baud**.
+**TX is wide open from boot.** No arm sequence, region lock, artificial power ceiling, passive-only mode, account, or fixed broadcast deadline. `stop` is an emergency control, not a gate. Use frequencies and equipment you are authorized to test.
 
-## The radio toolbox
+## The toolbox
 
-| Tool | Hardware | What it does |
-|---|---|---|
-| **Sub-GHz** | SX1262 | RSSI, GFSK/LoRa, direct OOK timing capture, `.sub` files, replay, continuous-wave and modulated jamming |
-| **Wi-Fi** | ESP32-S3 | AP scan, promiscuous monitor, EAPOL 4-way capture, PMKID indexing, PCAP export, bidirectional deauth |
-| **Raw SDR** | ESP32-S3 Wi-Fi modem | Raw I/Q RX and DAC-bank TX, short clips, capture-and-echo, noise jam, frequency sweeps |
-| **BLE** | ESP32-S3 | Passive advertisement discovery; advertising/spoofing through NimBLE |
-| **Cellular RF lab** | Raw SDR + separate phone | LTE/NR listening, TX waveforms, serving-carrier echo experiments, phone/modem observation over ADB |
-| **NFC / 125 kHz RFID** | Optional front ends | PN532/RC522 and a 125 kHz reader/writer; there is no NFC coil on a stock ESP32 |
+| Tool | What you get |
+|---|---|
+| **Sub-GHz / Flipper** | RSSI, direct OOK edge capture, Flipper `.sub` import/export, replay, CW, modulated jamming |
+| **Lowe's buttons** | Record the actual announcement remote and replay its measured timings at its measured frequency—not a hard-coded store ID |
+| **Wi-Fi** | AP scan, monitor mode, EAPOL messages 1–4, PMKID extraction, PCAP export, targeted bidirectional deauth |
+| **Raw SDR** | Raw I/Q RX/TX, short captures, noise jamming, store-and-forward echo, sweeps |
+| **BLE** | Passive discovery, NimBLE advertising/spoofing |
+| **Cellular** | Carrier experiments, full test cell, identity/NAS/RRC steering, local DNS/IP/HTML payload |
+| **ADB workbench** | A separate local lab for carrier configuration, signed storage, certificates, and modem behavior—not a YesModem dependency |
 
-### Lowe's announcement buttons
-
-Many store assistance/announcement buttons use a simple sub-GHz OOK/ASK transmission. **Record the actual button**, save the timings, and replay them at the measured frequency—no manufacturer cloud or hard-coded remote ID required. The SX1262's direct DIO2 GFSK mode can approximate OOK by switching its modulation input. Use a suitable antenna and begin at low power. Different stores and generations of equipment vary: YesModem records the signal rather than claiming every Lowe's system is identical.
-
-**TX starts on command, from boot. No arm ritual, region lock, artificial power ceiling, or permission window.** `stop` is the emergency control. Transmit only on frequencies and equipment you are authorized to use; nearby receivers can be affected.
-
-## Host API
-
-The serial line protocol is intentionally simple. One command produces `RSP OK`/`RSP ERR`; asynchronous results are `EVT <uptime-ms>,<type>,<fields>`.
+### A few commands
 
 ```text
-help
-sx_info
 sx_rssi 433920
 sx_cw 433920 22
-sx_stop
-wifi_scan
+sx_raw 433920000 rec 2048 10000
+sx_raw 433920000 play 1
 wifi_mon 6 60000
 deauth aa:bb:cc:dd:ee:ff 11:22:33:44:55:66 3
 ble_scan
-set_rate 40
 rx_cap 2510 16380
-clip_get cap1
 jam 2442 2000 noise 17
 jam 2510 2000 echo 17
-init_sweep 2402 2480 1 25
-sweep_run
 stop
 ```
 
-`clip_put`/`clip_get` transfer CRC32-protected base32 blobs. Host tools convert Flipper `.sub` files and Wi-Fi captures without needing Scapy or libpcap. See [protocol](docs/protocol.md), [hardware](docs/hardware.md), and [ADB workbench](docs/adb-workbench.md).
+See the [serial protocol](docs/protocol.md), [hardware guide](docs/hardware.md), and [CellSite/router takeover playbook](docs/router-takeover.md).
 
-## Important hardware truths
+## CellSite: your own little network
 
-- The **SX1262 handles 150–960 MHz**, not the entire Flipper frequency universe. 315/390/433/868/915 MHz depend on board filtering and antenna.
-- The ESP32-S3 raw SDR is most useful around **1.84–2.78 GHz**; it is an experimental front end, not a calibrated wideband spectrum analyzer. Its 40 MS/s I/Q is processed on the board, not streamed continuously over full-speed USB.
-- The S3's Wi-Fi, BLE, and raw SDR **share one radio**: jobs are serialized. The SX1262 is independent.
-- This is **half duplex**, not simultaneous full-band RX/TX. Echo replay is store-and-forward, not bit-level replacement.
-- WPA/WPA2 capture observes authentication; it does not magically recover a password. PMKID and handshake material can be exported for your own offline audit. PMF-protected management frames may ignore unprotected deauth.
-- BLE advertisements can be discovered and spoofed; arbitrary BLE connections/GATT operations use the normal NimBLE controller.
-- ADB is a **separate cellular-hacking workbench**. YesModem needs neither a phone nor ADB. Carrier RSA material, APK signatures, ADB host keys, and SIM authentication keys are different things.
+**CellSite-S3** broadcasts a 10 MHz band-2 test cell at **1960 MHz down / 1880 MHz up**, accepts every advertised random-access preamble, uses measured timing advance, and speaks RRC/NAS. A completed attach assigns **`10.45.0.2`**; the phone can resolve **`yesmodem.lab`**, ping **`10.45.0.1`**, and load the YesModem page over TCP/80. Unknown commercial SIMs may stop at identity or Security Mode Reject; a provisioned lab SIM is the reliable full-attach path.
 
-## Status
+**CellSite-S31** vendors the complete **[ChipCell](https://github.com/whstudio123/ChipCell)** engine in `cellsite-s31/`: B41, 2500 MHz, 5 MHz TDD, `001/01`, **`172.16.0.1`**. ChipCell's authors demonstrated an iPhone 16 and vivo S17t registering and loading its page. YesModem gives that engine its own payload and an open-ended broadcast. It requires ChipCell's pinned ESP-IDF toolchain and a matching provisioned test SIM; it is not a binary that runs on the S3.
 
-The ESP-SDR RX/TX path, SX1262 RSSI/CW, and targeted Wi-Fi monitor/deauth derive from tested NOMODEM experiments. The integrated YesModem image and host have their own build/tests; each newly integrated command is verified on hardware before being described as proven. SX1262 direct-OOK capture/replay is the principal new driver surface. NFC, 125 kHz RFID, and continuous full-band cellular operation require the stated extra hardware or additional implementation—not marketing claims.
+The host displays the evidence rather than hiding it:
 
-## License
+```text
+connection_request → authenticated → registered
+bearer_ready → http_syn → http_connected → http_get
+```
 
-AGPL-3.0-or-later. Based on NOMODEM and ESPARGOS esp-sdr; see `firmware/third_party/esp-sdr/` and source SPDX headers. No affiliation with Flipper Devices, Lowe's, T-Mobile, Espressif, or Semtech.
+## Proof, not promises
+
+- The multitool has run on the connected Heltec S3: real SX1262 RSSI/CW, raw I/Q, BLE advertisements, Wi-Fi management frames, and jamming.
+- The S3 CellSite builds and boots on the connected board. The commercial-Pixel attempt is a live experiment; carrier switching alone is not counted as an attach.
+- ChipCell's S31 phone registrations and HTTP measurements are **upstream results**, not claimed as new YesModem measurements.
+- Eight host/API tests cover the local console, clip codec, `.sub` handling, EAPOL parsing and PCAP generation.
+- Direct-OOK capture depends on the SX1262's RF-switch path. Verify a Lowe's remote with a second receiver before relying on replay.
+
+Read the [current status](docs/STATUS.md) for the detailed boundary between measured behavior and work in progress.
+
+## Research use. Respect the spectrum.
+
+YesModem is for **research, education, interoperability, and authorized security testing**. It is not a certified transmitter or a guarantee of compatibility. Wide-open firmware does not exempt anyone from spectrum or interference rules. Use suitable isolation, antennas, power, and permission; test your own equipment; follow local law; do not rely on it for emergencies or important transactions.
+
+**Do not break laws. Do not interrupt networks you do not have permission to test.** The full practical disclaimer is in [Research use and RF responsibility](docs/research-use.md).
+
+## Built to stand alone
+
+YesModem has its own console, firmware profiles, protocol, radio integration, and identity. **ChipCell is the featured CellSite upstream**, vendored with its license and source notices. See [NOTICE.md](NOTICE.md) for ChipCell and the other source/license history. AGPL-3.0-or-later; no affiliation with Flipper Devices, Lowe's, T-Mobile, Espressif, or Semtech.

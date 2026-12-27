@@ -12,6 +12,10 @@
 | First-use SX1262 | `sx_rssi`, `sx_cw`, `sx_stop` initialize the radio automatically; no `sx_info` prerequisite |
 | ADB phone | Pixel 10a, Android 17, locked production build; carrier config/public references readable; no root; private modem/SIM key extraction requires privileged access |
 | Web server | Local FastAPI console; UI and `/api/state` return 200; 8-test suite includes replay endpoint |
+| CellSite-S3 | Independent Airframe/CellEngine component tree; band-2 beacon verified on the connected board; measured timing advance, all advertised preambles, DNS `yesmodem.lab`, and local TCP/80 payload integrated |
+| CellSite-S31 | Complete ChipCell clone vendored with its registration/bearer/HTTP engine and source notices; YesModem payload and open-ended broadcast configured |
+| Pixel 10a experiment | Initial quiet-cell run transmitted but the no-PSRAM fallback disabled full attach setup. Follow-up uses QIO flash + octal PSRAM at 40 MHz and the 16 MB clone's measured 12-cycle read latency; close-range echo/reselection test is the next evidence point |
+| Research presentation | Independent YesModem identity and architecture, ChipCell featured credit, authorized-research and spectrum-responsibility disclaimer; no public remote yet |
 
 ## Direct-mode caveat
 

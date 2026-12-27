@@ -1,7 +1,11 @@
 # ESP-IDF
 firmware/build/
-firmware/sdkconfig
-firmware/sdkconfig.old
+cellsite/build/
+cellsite-s31/build/
+**/sdkconfig
+**/sdkconfig.old
+**/managed_components/
+**/host/build/
 # Python
 host/.venv/
 __pycache__/
@@ -13,4 +17,6 @@ __pycache__/
 *.pcap
 *.adb.json
 .adb/
+lab/esim/private/
+lab/esim/out/
 .DS_Store

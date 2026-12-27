@@ -1,0 +1,118 @@
+menu "ChipCell"
+    config CHIPCELL_VERBOSE
+        bool "Detailed calibration, radio and protocol counters"
+        default n
+        help
+            Also print per-frame MIB measurements and full timing reports.
+            Playback statistics are drained after the radio stops.
+
+    config CHIPCELL_ETHERNET
+        bool "Experimental Ethernet uplink instead of the local HTTP page (YT8531)"
+        default n
+        help
+            Leave off to serve http://172.16.0.1/ directly over LTE.
+            Enable RGMII and DHCP on the Function-CoreBoard-1 for IPv4
+            forwarding instead. Performance and stability are experimental.
+
+    config CHIPCELL_SHIELDED_TX
+        bool "Enable a single timed broadcast on boot (shielded lab only)"
+        default y
+        help
+            Allows a calibration tone and one LTE broadcast (default 2500 MHz)
+            after a valid correction and successful rehearsal. Every power-on
+            or external reset can start another run. The board cannot sense
+            whether the RF path is isolated.
+
+    config CHIPCELL_HOLDOVER
+        bool "Allow saved frequency correction on reference timeout (isolated lab)"
+        depends on CHIPCELL_SHIELDED_TX
+        default y
+        help
+            On a failed search use the last verified calibration for this
+            carrier in NVS. A reset can start RF without a live reference.
+            After changing the oscillator or moving the board, require a
+            new reference before relying on the stored correction.
+
+    config CHIPCELL_LONG_REHEARSAL
+        bool "Run the full 60-second timing rehearsal before RX calibration"
+        default n
+        help
+            Extend the normal 10.24-second SFN cycle for timing measurements.
+
+    config CHIPCELL_LAB_SECONDS
+        int "Idle timeout or fixed broadcast duration (seconds)"
+        depends on CHIPCELL_SHIELDED_TX
+        range 0 3600
+        default 0
+
+    config CHIPCELL_PRACH
+        bool "Listen for LTE random access preambles"
+        default y if CHIPCELL_SHIELDED_TX
+        default n
+        help
+            Rehearse ADC timing, bank restoration and correlation in dry
+            runs. Monitor-only mode samples SF3 every 20 ms. With responses
+            enabled, a full waveform cache also allows even-frame access.
+            The separate response option is required to answer a preamble.
+
+    config CHIPCELL_RAR
+        bool "Single-UE access and provisioned EPS lab exchange"
+        depends on CHIPCELL_PRACH
+        default y if CHIPCELL_SHIELDED_TX
+        default n
+        help
+            Enable a single-user, fixed-grant random access response.
+            Dry runs use a synthetic RAPID to time the entire response path.
+            With shielded TX enabled, a detected preamble may cause a phone
+            to transmit Msg3. Return PHICH feedback and send Msg4 for a valid
+            connection request. Schedule 56-bit uplink blocks, combine
+            retransmissions and reassemble one initial SRB1 message.
+            EPS requires a provisioned test subscriber in NVS.
+
+    config CHIPCELL_IQ_PIPE
+        bool "Overlap BitScrambler IQ unpacking with CPU1 decimation"
+        depends on CHIPCELL_RAR && !CHIPCELL_ETHERNET
+        default y
+        help
+            Use a pair of AXI GDMA channels and 6,432 extra bytes of
+            internal scratch. A boot comparison checks all ADC offsets. Fall back
+            to CPU-only reception if setup or the comparison fails.
+
+    config CHIPCELL_UL_TRACE
+        bool "Collect single-UE uplink timing and pilot diagnostics"
+        depends on CHIPCELL_RAR
+        default n
+        help
+            Save 128 decode events and two reference symbols from one failed
+            UL-SCH block in low-power SRAM. Print only after RF shutdown.
+
+    config CHIPCELL_IP
+        bool "Single-user IPv4 bearer"
+        depends on CHIPCELL_RAR && LWIP_IPV4 && LWIP_ICMP && MBEDTLS_HARDWARE_AES
+        select LWIP_IP_FORWARD if CHIPCELL_ETHERNET
+        select LWIP_IPV4_NAPT if CHIPCELL_ETHERNET
+        default y
+        help
+            Enable DRB1 after protected registration. Reserve 172.16.0.0/30
+            for LTE. By default the board serves a local page without a cable.
+            This does not enable RF transmission.
+
+    config CHIPCELL_EXTEND_ON_UE
+        bool "Renew the broadcast timer while a registered UE responds"
+        depends on CHIPCELL_IP && CHIPCELL_SHIELDED_TX
+        default y
+        help
+            Registration or service restoration and valid scheduled
+            uplink responses restart the idle timeout. A responding UE
+            can keep RF on indefinitely. Disable for fixed-length tests.
+            Always disconnect power before opening the RF enclosure.
+
+    config CHIPCELL_ECHO_PROBE
+        bool "Send local downlink echo probes during a shielded attach test"
+        depends on CHIPCELL_IP && CHIPCELL_UL_TRACE && CHIPCELL_SHIELDED_TX
+        default n
+        help
+            Send a 28-byte ICMP request to the attached UE from the local
+            gateway every five seconds, at most twelve times per session.
+            No external target or Ethernet link is required.
+endmenu

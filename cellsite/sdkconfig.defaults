@@ -1,0 +1,47 @@
+# cell_tower: on top of components/modem/lte_netif/sdkconfig.lte.
+# one factory image filling the flash (partitions.csv)
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# QIO shares the module's flash/PSRAM bus correctly with octal memory.
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+# CONFIG_ESPTOOLPY_FLASHMODE_DIO is not set
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_40M=y
+CONFIG_SPIRAM_BOOT_INIT=y
+CONFIG_SPIRAM_USE_CAPS_ALLOC=y
+CONFIG_SPIRAM_IGNORE_NOTFOUND=y
+CONFIG_SPIRAM_MEMTEST=y
+CONFIG_LOG_DEFAULT_LEVEL_DEBUG=y
+CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
+# CONFIG_ESPTOOLPY_FLASHFREQ_80M is not set
+# heap for the M4 receive path: 16 KB caches (the tower's hot loops are small: IRAM or PIE kernels), and the
+# heap/FreeRTOS/ringbuffer code in flash (none of it runs while a burst is timed)
+CONFIG_ESP32S3_INSTRUCTION_CACHE_16KB=y
+CONFIG_ESP32S3_DATA_CACHE_16KB=y
+CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
+CONFIG_FREERTOS_PLACE_FUNCTIONS_INTO_FLASH=y
+CONFIG_RINGBUF_PLACE_FUNCTIONS_INTO_FLASH=y
+# the NR blob (one 20 ms period, 3.2 MB of words) lives in PSRAM: the S3 module's 8 MB octal.
+# IGNORE_NOTFOUND keeps the tower bootable on a module with no PSRAM at all (blob then falls back to
+# a short internal-RAM window).
+# blob upload over the console: minutes -> ~90 s (CP210x handles this fine; sercom scripts must open
+# the port at the same rate now).
+# CONFIG_SPIRAM_MODE_OCT is not set
+# CONFIG_SPIRAM_SPEED_40M is not set
+# CONFIG_SPIRAM_IGNORE_NOTFOUND is not set
+# CONFIG_SPIRAM_MEMTEST is not set
+# CONFIG_SPIRAM_ECC_ENABLE is not set
+# 'b': BLE advertising scan on the S3's own BT LE. IDF 6: NimBLE is the supported host (Bluedroid is
+# deprecated). Scan-only minimal: keep just the observer role (no central = no GATT client/connections,
+# no peripheral, no broadcaster = no advertising). NimBLE is initialized only at 'b' and fully deinited
+# after the scan, so the idle tower keeps its full heap until a scan is asked for.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+# CONFIG_BT_NIMBLE_ROLE_CENTRAL is not set
+# CONFIG_BT_NIMBLE_ROLE_PERIPHERAL is not set
+# CONFIG_BT_NIMBLE_ROLE_BROADCASTER is not set
+# no connections without a central/peripheral role, so no SMP either. IDF 6.1 link detail: ble_sm.c is
+# compiled only with a connect role (NIMBLE_BLE_CONNECT), while ble_hs.c's ble_sm_deinit() call is gated
+# by the SM flag alone: with roles off but SM left at its default y the link fails. SM off matches.
+# CONFIG_BT_NIMBLE_SECURITY_ENABLE is not set
