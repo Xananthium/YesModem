@@ -248,7 +248,7 @@ static void set_frf(unsigned khz)
 
 int sx1262_rssi_khz(unsigned khz, unsigned *status, int *rssi_dbm10)
 {
-	if (!dev) return -EINVAL;
+	if (!dev && sx1262_begin(NULL, NULL) <= 0) return -EINVAL;
 
 	calibrate_image(khz);
 	set_frf(khz);
@@ -275,7 +275,7 @@ int sx1262_rssi_khz(unsigned khz, unsigned *status, int *rssi_dbm10)
 
 int sx1262_tx_cw(unsigned khz, int pout_dbm)
 {
-	if (!dev) return -EINVAL;
+	if (!dev && sx1262_begin(NULL, NULL) <= 0) return -EINVAL;
 
 	const int rc0 = standby_rc();   /* PA config is a Standby-mode command */
 	if (rc0 != 0) return rc0;
@@ -371,7 +371,7 @@ int sx1262_raw_replay(unsigned khz, unsigned repeat)
 
 int sx1262_tx_stop(void)
 {
-	if (!dev) return -EINVAL;
+	if (!dev && sx1262_begin(NULL, NULL) <= 0) return -EINVAL;
 	const int rc0 = standby_rc();
 	if (rc0 != 0) return rc0;
 	static const uint8_t rx_to[3] = { 0xFF, 0xFF, 0xFF };   /* back to idle-RX for a later retune */

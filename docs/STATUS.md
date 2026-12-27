@@ -8,7 +8,8 @@
 | SX1262 | Live `chip=1`, 433.92 MHz RSSI, **−9 dBm TX carrier on/off**; direct-OOK is newly integrated |
 | Live board | `help`, `report`, `sx_info`, `sx_rssi`, 4096-word raw I/Q capture, BLE discovery, Wi-Fi monitor and 50 ms raw jam responded |
 | Wi-Fi capture | Real channel-6 beacon and probe-response frames received; bounded monitor buffers avoid queue allocation failure |
-| BLE/Wi-Fi transition | Wi-Fi monitor starts cleanly after BLE; BLE startup after Wi-Fi needs the explicit deinit/reinit transition in the final build |
+| BLE/Wi-Fi transition | Final hardware sequence `ble_scan → wifi_mon → ble_scan`: real BLE advertisements, Wi-Fi allocated both receive buffers and captured frames, BLE restarted successfully |
+| First-use SX1262 | `sx_rssi`, `sx_cw`, `sx_stop` initialize the radio automatically; no `sx_info` prerequisite |
 | ADB phone | Pixel 10a, Android 17, locked production build; carrier config/public references readable; no root; private modem/SIM key extraction requires privileged access |
 | Web server | Local FastAPI console; UI and `/api/state` return 200; 8-test suite includes replay endpoint |
 
