@@ -1,0 +1,16 @@
+# ESP-IDF
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+# Python
+host/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+# Local private phone/capture material, never public by default
+.private/
+*.pcap
+*.adb.json
+.adb/
+.DS_Store

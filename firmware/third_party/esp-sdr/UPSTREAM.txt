@@ -1,0 +1,5 @@
+Upstream: https://github.com/ESPARGOS/esp-sdr
+Commit: 1fe55351036337359bcac1ccca6db04c32fde4f8; files main/common/rx_lo.h and LICENSE (GPL-3.0)
+Copied byte-identical on 2026-12-08 (cmp checked); do not edit, re-copy from a new pin instead.
+Dropped as unused on 2026-12-25: main/common/rx_tuning.h (the driver no longer gates frequencies) and
+main/common/rx_bandwidth.h (its dcap curve is never called from this tree).

@@ -1,0 +1,32 @@
+# radio_host: on top of components/modem/lte_netif/sdkconfig.lte.
+# one factory image filling the flash (partitions.csv), NVS for the crystal value
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# flash: dio (sdkconfig.lte sets qio): works on any WROOM module
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+# CONFIG_ESPTOOLPY_FLASHMODE_QIO is not set
+# Named clips (waveform blobs) live in PSRAM when it is safe; the app falls back to a small
+# internal-RAM clip budget without it. This board's octal PSRAM reads 16 MB vendor-0x1c with MSPI
+# timing tuning failing, and enabling it boot-loops (RTCWDT reset before app_main) -- off for now.
+# CONFIG_SPIRAM is not set
+
+# NimBLE: BLE discovery/spoofing, independent of the Wi-Fi monitor when scheduled.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+# CONFIG_BT_BLUEDROID_ENABLED is not set
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=n
+# Free the S3's fixed radio capture banks from ordinary static allocations.
+CONFIG_ESP32S3_DATA_CACHE_16KB=y
+# CONFIG_ESP32S3_DATA_CACHE_32KB is not set
+CONFIG_ESP32S3_DATA_CACHE_4WAYS=y
+# CONFIG_ESP32S3_DATA_CACHE_8WAYS is not set
+CONFIG_BT_CTRL_BLE_MAX_ACT=2
+# CONFIG_BT_CTRL_BLE_MASTER is not set
+# CONFIG_BT_CTRL_BLE_MASTER is not set
+CONFIG_BT_CTRL_BLE_ADV_REPORT_FLOW_CTRL_NUM=50
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
+CONFIG_BT_CTRL_BLE_ADV_REPORT_DISCARD_THRSHOLD=4
+CONFIG_BT_CTRL_SCAN_DUPL_CACHE_SIZE=16
