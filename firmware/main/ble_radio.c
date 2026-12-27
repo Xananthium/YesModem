@@ -42,7 +42,10 @@ static void ble_task(void *arg) { (void)arg; nimble_port_run(); nimble_port_free
 int ble_radio_start(uint32_t seconds)
 {
   (void)seconds;
-  if (running) return 0;
+  if (running) {
+    if (paused_by_wifi) { ble_scan(); paused_by_wifi = false; }
+    return 0;
+  }
   int rc = nimble_port_init();
   if (rc != 0) return -EIO;
   ble_hs_cfg.sync_cb = ble_sync; ble_hs_cfg.reset_cb = ble_reset;
@@ -55,10 +58,8 @@ int ble_radio_start(uint32_t seconds)
 void ble_radio_pause(void)
 {
   if (!running) return;
-  if (nimble_port_stop() == 0) nimble_port_deinit();
+  (void)ble_gap_disc_cancel();
   paused_by_wifi = true;
-  running = false;
-  running = false;
   vTaskDelay(pdMS_TO_TICKS(100));
 }
 
